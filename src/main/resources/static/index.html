@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Bookstore Capstone Storefront</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Top Status / Mode Switcher -->
+    <div class="bg-indigo-900 text-indigo-100 text-xs py-2 px-4 flex justify-between items-center shadow-inner">
+        <div>
+            <span class="font-semibold text-yellow-300"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> IBM BOB Vibe Coding UI</span>
+            <span class="mx-2">|</span>
+            <span>Capstone Project - E-Bookstore Platform</span>
+        </div>
+        <div class="flex items-center space-x-3">
+            <span class="font-medium">Connection Mode:</span>
+            <div class="flex items-center bg-indigo-950 rounded-full p-1 border border-indigo-700">
+                <button id="btn-demo-mode" onclick="setMode('demo')" class="px-3 py-1 rounded-full text-xs font-bold transition-all bg-yellow-500 text-indigo-950 shadow-sm">
+                    Demo Mode (Instant)
+                </button>
+                <button id="btn-live-mode" onclick="setMode('live')" class="px-3 py-1 rounded-full text-xs font-medium text-indigo-300 transition-all hover:text-white">
+                    Live Spring Boot API
+                </button>
+            </div>
+            <span id="api-status-badge" class="inline-flex items-center rounded-full bg-yellow-400/20 px-2 py-0.5 text-xs font-medium text-yellow-300 ring-1 ring-inset ring-yellow-400/20">
+                <span class="h-1.5 w-1.5 rounded-full bg-yellow-400 mr-1.5"></span>
+                Demo Offline
+            </span>
+        </div>
+    </div>
+
+    <!-- Navigation Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <!-- Logo -->
+                <div class="flex items-center space-x-3 cursor-pointer" onclick="resetFilters()">
+                    <div class="bg-indigo-600 text-white p-2 rounded-lg shadow-md">
+                        <i class="fa-solid fa-book-open text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900 tracking-tight">E-Bookstore</h1>
+                        <p class="text-xs text-gray-500">AI-Augmented Cloud FullStack</p>
+                    </div>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="flex-1 max-w-md mx-8 hidden md:block">
+                    <div class="relative">
+                        <input type="text" id="search-input" placeholder="Search by title, author, or publisher..." onkeyup="handleSearch(event)"
+                               class="w-full pl-10 pr-4 py-2 bg-gray-100 border border-transparent rounded-lg focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none transition-all text-sm">
+                        <div class="absolute left-3 top-2.5 text-gray-400">
+                            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex items-center space-x-6">
+                    <!-- User Account -->
+                    <div class="flex items-center space-x-3 bg-gray-50 border border-gray-200 px-3 py-1.5 rounded-full">
+                        <div class="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold border border-indigo-200">
+                            JD
+                        </div>
+                        <div class="hidden sm:block text-left text-xs">
+                            <p id="user-display-name" class="font-semibold text-gray-800">john_doe</p>
+                            <p class="text-gray-500 flex items-center">
+                                <i class="fa-solid fa-coins text-yellow-500 mr-1"></i>
+                                <span id="user-gift-points">250</span> pts ($<span id="user-gift-cash">2.50</span>)
+                            </p>
+                        </div>
+                        <button onclick="switchUser()" title="Switch User" class="text-gray-400 hover:text-indigo-600 transition-colors pl-2">
+                            <i class="fa-solid fa-arrows-rotate text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- Cart -->
+                    <button onclick="toggleCart(true)" class="relative p-2.5 text-gray-600 hover:text-indigo-600 hover:bg-gray-50 rounded-full transition-all focus:outline-none">
+                        <i class="fa-solid fa-shopping-basket text-xl"></i>
+                        <span id="cart-count-badge" class="absolute -top-1 -right-1 bg-indigo-600 text-white text-[10px] font-bold h-5 w-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                            0
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row gap-8">
+        
+        <!-- Left Sidebar: Catalog Filters & AI Engine -->
+        <aside class="w-full md:w-64 flex-shrink-0 space-y-6">
+            <!-- Categories Card -->
+            <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                <h3 class="font-bold text-gray-900 mb-4 flex items-center">
+                    <i class="fa-solid fa-layer-group text-indigo-500 mr-2"></i> Book Categories
+                </h3>
+                <div class="space-y-1.5" id="categories-list-container">
+                    <!-- Categories inserted dynamically -->
+                </div>
+            </div>
+
+            <!-- Brand/Author Filter -->
+            <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                <h3 class="font-bold text-gray-900 mb-3 flex items-center">
+                    <i class="fa-solid fa-feather-pointed text-indigo-500 mr-2"></i> Filter by Author
+                </h3>
+                <select id="author-select-filter" onchange="filterByAuthor()" class="w-full py-2 px-3 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500 text-gray-700">
+                    <option value="">All Authors</option>
+                </select>
+            </div>
+
+            <!-- Loyalty Program Info -->
+            <div class="bg-indigo-600 rounded-xl p-5 text-white shadow-md relative overflow-hidden">
+                <div class="absolute -right-6 -bottom-6 opacity-10 text-9xl">
+                    <i class="fa-solid fa-gift"></i>
+                </div>
+                <h3 class="font-bold text-lg mb-2 flex items-center">
+                    <i class="fa-solid fa-award text-yellow-300 mr-2 text-xl animate-bounce"></i> Gift Points Reward
+                </h3>
+                <p class="text-xs text-indigo-100 leading-relaxed mb-4">
+                    Earn **10 gift points** for every full **$10** spent! 
+                    Redeem your points at checkout for cash discounts (**100 pts = $1.00**).
+                </p>
+                <div class="bg-indigo-700/50 rounded-lg p-2.5 text-center text-xs border border-indigo-500/30">
+                    <span class="font-semibold text-yellow-300">Default Welcome Bonus:</span> 100 points
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right Side: Catalog & Order Tracking Workspace -->
+        <section class="flex-grow space-y-8">
+            <!-- Search status or banners -->
+            <div id="search-banner" class="hidden bg-indigo-50 border border-indigo-100 text-indigo-800 py-3 px-4 rounded-xl flex justify-between items-center">
+                <span class="text-sm">Active search: <strong id="search-term-display" class="font-semibold">""</strong></span>
+                <button onclick="resetFilters()" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 underline">Clear search</button>
+            </div>
+
+            <!-- Catalog Section -->
+            <div>
+                <div class="flex justify-between items-baseline mb-5">
+                    <h2 class="text-2xl font-bold text-gray-900 tracking-tight flex items-center">
+                        <i class="fa-solid fa-book text-indigo-500 mr-3"></i> Available Books 
+                        <span id="catalog-count-badge" class="ml-2.5 text-xs bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full font-semibold">12</span>
+                    </h2>
+                </div>
+                
+                <!-- Books Grid -->
+                <div id="books-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Books inserted dynamically -->
+                </div>
+            </div>
+
+            <!-- Personalized AI Recommendation Section -->
+            <div id="ai-recs-container" class="bg-gradient-to-r from-indigo-900 to-indigo-800 rounded-2xl p-6 text-white shadow-xl">
+                <div class="flex justify-between items-center mb-5">
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-indigo-500/20 p-2 rounded-lg border border-indigo-400/20">
+                            <i class="fa-solid fa-brain text-yellow-300 text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-lg">Recommended Books For You</h3>
+                            <p class="text-xs text-indigo-200">AI-driven recommendations based on your purchase history</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Recommendations grid -->
+                <div id="recs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Recs inserted dynamically -->
+                </div>
+            </div>
+
+            <!-- Order History Panel -->
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="bg-gray-50 border-b border-gray-200 px-6 py-4 flex justify-between items-center">
+                    <h3 class="font-bold text-gray-900 flex items-center">
+                        <i class="fa-solid fa-clock-rotate-left text-indigo-500 mr-2.5"></i> Past Orders & Checkout History
+                    </h3>
+                    <span class="text-xs text-gray-500">Cancellation allowed within 48 Hours</span>
+                </div>
+                <div id="order-history-list" class="divide-y divide-gray-100">
+                    <!-- Order Items inserted dynamically -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Shopping Cart Panel (Slide-Over Drawer) -->
+    <div id="cart-drawer" class="fixed inset-0 z-50 hidden overflow-hidden" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
+        <div class="absolute inset-0 overflow-hidden">
+            <!-- Overlay -->
+            <div onclick="toggleCart(false)" class="absolute inset-0 bg-gray-500/50 transition-opacity"></div>
+
+            <div class="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
+                <div class="pointer-events-auto w-screen max-w-md">
+                    <div class="flex h-full flex-col overflow-y-scroll bg-white shadow-2xl">
+                        <!-- Drawer Header -->
+                        <div class="bg-indigo-600 px-4 py-6 sm:px-6 text-white flex justify-between items-center">
+                            <div class="flex items-center space-x-2.5">
+                                <i class="fa-solid fa-basket-shopping text-xl"></i>
+                                <h2 class="text-lg font-bold" id="slide-over-title">Your Shopping Cart</h2>
+                            </div>
+                            <button onclick="toggleCart(false)" class="text-indigo-200 hover:text-white focus:outline-none">
+                                <i class="fa-solid fa-xmark text-xl"></i>
+                            </button>
+                        </div>
+
+                        <!-- Drawer Content / Items List -->
+                        <div class="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+                            <div id="cart-drawer-items-list" class="space-y-6">
+                                <!-- Dynamic cart items -->
+                            </div>
+                            <div id="empty-cart-message" class="text-center py-12 text-gray-400">
+                                <i class="fa-solid fa-cart-flatbed text-4xl mb-4 text-gray-300"></i>
+                                <p class="text-sm">Your shopping basket is empty</p>
+                                <button onclick="toggleCart(false)" class="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-lg text-xs font-semibold hover:bg-indigo-700 shadow">
+                                    Browse Books
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Drawer Checkout Footer -->
+                        <div id="cart-drawer-footer" class="border-t border-gray-200 px-4 py-6 sm:px-6 bg-gray-50 space-y-4">
+                            <div class="flex justify-between text-base font-semibold text-gray-900">
+                                <p>Subtotal</p>
+                                <p>$<span id="cart-subtotal-value">0.00</span></p>
+                            </div>
+
+                            <!-- Gift Point Redemption Section -->
+                            <div class="bg-white border border-gray-200 rounded-xl p-3 shadow-sm">
+                                <div class="flex items-start">
+                                    <div class="flex h-5 items-center">
+                                        <input id="redeem-points-checkbox" type="checkbox" onchange="recalculateCartTotal()"
+                                               class="h-4.5 w-4.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                    </div>
+                                    <div class="ml-3 text-xs leading-5">
+                                        <label for="redeem-points-checkbox" class="font-bold text-gray-800 flex items-center">
+                                            <i class="fa-solid fa-gift text-yellow-500 mr-1.5 text-sm"></i>
+                                            Redeem Gift Points
+                                        </label>
+                                        <p class="text-gray-500">
+                                            Use <span id="cart-redeemable-points" class="font-semibold text-indigo-600">0</span> points 
+                                            for a discount of <strong class="text-emerald-600">-$<span id="cart-points-discount">0.00</span></strong>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Final Total -->
+                            <div class="flex justify-between text-lg font-bold text-indigo-900 border-t border-gray-200 pt-3">
+                                <p>Final Total</p>
+                                <p>$<span id="cart-final-total-value">0.00</span></p>
+                            </div>
+
+                            <!-- Checkout Form -->
+                            <div class="space-y-3 pt-2">
+                                <label class="block text-xs font-bold text-gray-700 uppercase">Shipping Address</label>
+                                <input type="text" id="checkout-address" placeholder="123 Bookstore Ln, New York, NY"
+                                       class="w-full text-sm px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-500">
+                                
+                                <label class="block text-xs font-bold text-gray-700 uppercase">Payment Method</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <label class="border border-gray-200 rounded-lg p-2.5 flex items-center justify-center cursor-pointer text-xs font-semibold bg-white hover:bg-gray-50 focus-within:ring-2 focus-within:ring-indigo-500">
+                                        <input type="radio" name="payment-method" value="CREDIT_CARD" checked class="sr-only">
+                                        <i class="fa-solid fa-credit-card text-indigo-500 mr-1.5"></i> Credit Card
+                                    </label>
+                                    <label class="border border-gray-200 rounded-lg p-2.5 flex items-center justify-center cursor-pointer text-xs font-semibold bg-white hover:bg-gray-50 focus-within:ring-2 focus-within:ring-indigo-500">
+                                        <input type="radio" name="payment-method" value="DEBIT_CARD" class="sr-only">
+                                        <i class="fa-solid fa-wallet text-indigo-500 mr-1.5"></i> Debit Card
+                                    </label>
+                                </div>
+                            </div>
+
+                            <p class="text-center text-[10px] text-gray-500">
+                                Earn <span class="font-bold" id="cart-earned-points-display">0</span> loyalty gift points on this order!
+                            </p>
+
+                            <button onclick="checkoutOrder()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center space-x-2">
+                                <span>Complete Purchase</span>
+                                <i class="fa-solid fa-chevron-right text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Book Details Modal -->
+    <div id="book-modal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <!-- Overlay -->
+            <div onclick="toggleBookModal(false)" class="fixed inset-0 bg-gray-500/70 transition-opacity"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <!-- Modal Panel -->
+            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
+                <!-- Close Button -->
+                <button onclick="toggleBookModal(false)" class="absolute right-4 top-4 text-gray-400 hover:text-gray-600 z-10 bg-gray-100 hover:bg-gray-200 rounded-full h-8 w-8 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+
+                <div class="p-6 sm:p-8">
+                    <div class="flex flex-col sm:flex-row gap-6">
+                        <!-- Book Cover Large -->
+                        <div class="w-full sm:w-48 h-64 flex-shrink-0 bg-indigo-50 rounded-xl overflow-hidden shadow-inner border border-gray-200 relative">
+                            <img id="modal-book-cover" src="" alt="Book Cover" class="w-full h-full object-cover">
+                            <span id="modal-book-badge" class="absolute top-2 left-2 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
+                                Fiction
+                            </span>
+                        </div>
+
+                        <!-- Book Meta Info -->
+                        <div class="flex-grow flex flex-col justify-between">
+                            <div>
+                                <h3 id="modal-book-title" class="text-2xl font-bold text-gray-900 tracking-tight">Book Title</h3>
+                                <p class="text-indigo-600 font-semibold mt-1" id="modal-book-author">Author Name</p>
+                                <p class="text-xs text-gray-500 mt-0.5">Publisher: <span id="modal-book-publisher" class="font-medium">Publisher Co.</span></p>
+                                
+                                <div class="mt-4 border-t border-b border-gray-100 py-3 flex justify-between items-center">
+                                    <div>
+                                        <span class="text-xs text-gray-500 block">Current Price</span>
+                                        <strong class="text-2xl font-extrabold text-indigo-900" id="modal-book-price">$0.00</strong>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-xs text-gray-500 block">Stock Status</span>
+                                        <span id="modal-book-stock-badge" class="inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/10">
+                                            In Stock
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Delivery Date Badge -->
+                                <div class="mt-4 bg-emerald-50 border border-emerald-100 rounded-xl p-3 flex items-center space-x-3 text-emerald-800">
+                                    <div class="bg-emerald-500 text-white p-2 rounded-lg">
+                                        <i class="fa-solid fa-truck-fast text-lg"></i>
+                                    </div>
+                                    <div class="text-xs">
+                                        <p class="font-bold flex items-center">Tentative Shipping Arrival</p>
+                                        <p class="text-emerald-700">Estimated delivery: <span id="modal-book-delivery" class="font-semibold text-emerald-900">December 21, 2026</span></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Add to Cart in Modal -->
+                            <div class="mt-6 flex items-center gap-3">
+                                <div class="flex items-center border border-gray-300 rounded-lg overflow-hidden h-11 bg-white">
+                                    <button onclick="adjustModalQty(-1)" class="px-3 hover:bg-gray-100 transition-colors h-full text-gray-600 font-bold">-</button>
+                                    <span id="modal-qty-value" class="px-4 text-sm font-semibold select-none">1</span>
+                                    <button onclick="adjustModalQty(1)" class="px-3 hover:bg-gray-100 transition-colors h-full text-gray-600 font-bold">+</button>
+                                </div>
+                                <button onclick="addModalBookToCart()" class="flex-grow h-11 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-bold shadow transition-all flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-cart-plus"></i>
+                                    <span>Add To Cart</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SAME-CATEGORY RELATED PRODUCTS -->
+                    <div class="mt-8 border-t border-gray-100 pt-6">
+                        <h4 class="font-bold text-gray-900 mb-4 flex items-center">
+                            <i class="fa-solid fa-tags text-indigo-500 mr-2 text-sm"></i> Customers Also Bought (Related Products)
+                        </h4>
+                        <div id="modal-related-books-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                            <!-- Related books -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none bg-gray-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 border border-gray-800 text-sm">
+        <div id="toast-icon-bg" class="bg-indigo-500 text-white p-1 rounded-lg">
+            <i id="toast-icon" class="fa-solid fa-check text-xs"></i>
+        </div>
+        <span id="toast-message">Item added to cart!</span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-950 text-gray-400 py-10 mt-12 border-t border-gray-900 text-center text-xs">
+        <div class="max-w-7xl mx-auto px-4 space-y-4">
+            <div class="flex justify-center space-x-4">
+                <span class="hover:text-white transition-colors cursor-pointer">OpenAPI Contract</span>
+                <span>•</span>
+                <span class="hover:text-white transition-colors cursor-pointer">Spring Boot API Docs</span>
+                <span>•</span>
+                <span class="hover:text-white transition-colors cursor-pointer">PostgreSQL Database Configuration</span>
+            </div>
+            <p>&copy; 2026 E-Bookstore Capstone Project. Automated Backend & UI generated using **IBM BOB**.</p>
+        </div>
+    </footer>
+
+    <!-- Mock Data & Controller JavaScript simulation logic -->
+    <script>
+        // System State
+        let currentMode = 'demo'; // 'demo' or 'live'
+        let currentUser = null;
+        let categories = [];
+        let books = [];
+        let cart = { items: [], totalPrice: 0.0 };
+        let orderHistory = [];
+        let selectedCategoryId = null;
+        let selectedBook = null;
+        let modalQty = 1;
+
+        // Base URL for local Spring Boot Backend
+        const SERVED_BY_APP = location.protocol.startsWith("http");
+        const API_BASE = SERVED_BY_APP ? "/api" : "http://localhost:8080/api";
+
+        // MOCK DATA (Active in Demo Mode)
+        const MOCK_CATEGORIES = [
+            { id: 1, name: 'Fiction', description: 'Novels, stories, and imaginative literature' },
+            { id: 2, name: 'Technology & Programming', description: 'Software engineering, programming languages, and tech advancements' },
+            { id: 3, name: 'Science', description: 'Physics, biology, space, and general scientific knowledge' },
+            { id: 4, name: 'History', description: 'World history, historical accounts, and biographies' },
+            { id: 5, name: 'Self-Help & Finance', description: 'Personal development, investment, and productivity guides' }
+        ];
+
+        const MOCK_BOOKS = [
+            { id: 1, title: 'The Great Gatsby', author: 'F. Scott Fitzgerald', publisher: 'Scribner', price: 14.99, stockQuantity: 25, coverImageUrl: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&w=400&q=80', categoryName: 'Fiction', categoryId: 1, tentativeDeliveryDays: 2 },
+            { id: 2, title: 'To Kill a Mockingbird', author: 'Harper Lee', publisher: 'J.B. Lippincott & Co.', price: 12.49, stockQuantity: 18, coverImageUrl: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=400&q=80', categoryName: 'Fiction', categoryId: 1, tentativeDeliveryDays: 3 },
+            { id: 3, title: '1984', author: 'George Orwell', publisher: 'Secker & Warburg', price: 9.99, stockQuantity: 30, coverImageUrl: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=400&q=80', categoryName: 'Fiction', categoryId: 1, tentativeDeliveryDays: 2 },
+            { id: 4, title: 'Clean Code', author: 'Robert C. Martin', publisher: 'Prentice Hall', price: 42.99, stockQuantity: 15, coverImageUrl: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=400&q=80', categoryName: 'Technology & Programming', categoryId: 2, tentativeDeliveryDays: 4 },
+            { id: 5, title: 'Effective Java', author: 'Joshua Bloch', publisher: 'Addison-Wesley', price: 49.99, stockQuantity: 12, coverImageUrl: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=400&q=80', categoryName: 'Technology & Programming', categoryId: 2, tentativeDeliveryDays: 3 },
+            { id: 6, title: 'Designing Data-Intensive Applications', author: 'Martin Kleppmann', publisher: 'O\'Reilly Media', price: 54.50, stockQuantity: 20, coverImageUrl: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=400&q=80', categoryName: 'Technology & Programming', categoryId: 2, tentativeDeliveryDays: 5 },
+            { id: 7, title: 'A Brief History of Time', author: 'Stephen Hawking', publisher: 'Bantam Books', price: 16.99, stockQuantity: 14, coverImageUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=400&q=80', categoryName: 'Science', categoryId: 3, tentativeDeliveryDays: 3 },
+            { id: 8, title: 'Cosmos', author: 'Carl Sagan', publisher: 'Random House', price: 18.00, stockQuantity: 10, coverImageUrl: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=400&q=80', categoryName: 'Science', categoryId: 3, tentativeDeliveryDays: 2 },
+            { id: 9, title: 'Sapiens: A Brief History of Humankind', author: 'Yuval Noah Harari', publisher: 'Harper', price: 22.99, stockQuantity: 40, coverImageUrl: 'https://images.unsplash.com/photo-1461360370896-922624d12aa1?auto=format&fit=crop&w=400&q=80', categoryName: 'History', categoryId: 4, tentativeDeliveryDays: 3 },
+            { id: 10, title: 'The Guns of August', author: 'Barbara W. Tuchman', publisher: 'Macmillan', price: 15.50, stockQuantity: 8, coverImageUrl: 'https://images.unsplash.com/photo-1447069387593-a5de0862481e?auto=format&fit=crop&w=400&q=80', categoryName: 'History', categoryId: 4, tentativeDeliveryDays: 4 },
+            { id: 11, title: 'Atomic Habits', author: 'James Clear', publisher: 'Avery', price: 21.00, stockQuantity: 50, coverImageUrl: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=400&q=80', categoryName: 'Self-Help & Finance', categoryId: 5, tentativeDeliveryDays: 2 },
+            { id: 12, title: 'The Intelligent Investor', author: 'Benjamin Graham', publisher: 'Harper Business', price: 24.99, stockQuantity: 15, coverImageUrl: 'https://images.unsplash.com/photo-1592488630043-4680bc463133?auto=format&fit=crop&w=400&q=80', categoryName: 'Self-Help & Finance', categoryId: 5, tentativeDeliveryDays: 3 }
+        ];
+
+        const MOCK_USERS = [
+            { id: 1, username: 'john_doe', email: 'john.doe@example.com', giftPoints: 250, createdAt: new Date() },
+            { id: 2, username: 'jane_smith', email: 'jane.smith@example.com', giftPoints: 500, createdAt: new Date() }
+        ];
+
+        // On Page Load
+        window.addEventListener('DOMContentLoaded', () => {
+            initializeDemoData();
+            checkLiveBackendStatus();
+            // Try to connect to live mode by default or fallback to demo
+            setMode(SERVED_BY_APP ? 'live' : 'demo');
+        });
+
+        function initializeDemoData() {
+            currentUser = { ...MOCK_USERS[0] };
+            categories = [...MOCK_CATEGORIES];
+            books = JSON.parse(JSON.stringify(MOCK_BOOKS)); // Deep clone
+            cart = { items: [], totalPrice: 0.0 };
+            orderHistory = [];
+        }
+
+        // Switch modes between Local Spring Boot API and Client-Side Demo
+        async function setMode(mode) {
+            currentMode = mode;
+            const btnDemo = document.getElementById('btn-demo-mode');
+            const btnLive = document.getElementById('btn-live-mode');
+            const badge = document.getElementById('api-status-badge');
+
+            if (mode === 'live') {
+                btnLive.className = "px-3 py-1 rounded-full text-xs font-bold transition-all bg-yellow-500 text-indigo-950 shadow-sm";
+                btnDemo.className = "px-3 py-1 rounded-full text-xs font-medium text-indigo-300 transition-all hover:text-white";
+                
+                // Attempt to contact live server
+                try {
+                    const isOnline = await checkLiveBackendStatus();
+                    if (isOnline) {
+                        badge.className = "inline-flex items-center rounded-full bg-emerald-400/20 px-2 py-0.5 text-xs font-medium text-emerald-300 ring-1 ring-inset ring-emerald-400/20";
+                        badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span> Connected API`;
+                        await loadLiveState();
+                        showToast("Switched to Live Spring Boot Server", "success");
+                    } else {
+                        showToast("Spring Boot Server is Offline! Reverting to Demo Mode.", "error");
+                        setMode('demo');
+                    }
+                } catch (e) {
+                    showToast("Failed to connect to backend. Fallback to Demo Mode.", "error");
+                    setMode('demo');
+                }
+            } else {
+                btnDemo.className = "px-3 py-1 rounded-full text-xs font-bold transition-all bg-yellow-500 text-indigo-950 shadow-sm";
+                btnLive.className = "px-3 py-1 rounded-full text-xs font-medium text-indigo-300 transition-all hover:text-white";
+                badge.className = "inline-flex items-center rounded-full bg-yellow-400/20 px-2 py-0.5 text-xs font-medium text-yellow-300 ring-1 ring-inset ring-yellow-400/20";
+                badge.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-yellow-400 mr-1.5"></span> Demo Simulator`;
+                initializeDemoData();
+                renderAll();
+            }
+        }
+
+        async function checkLiveBackendStatus() {
+            try {
+                const res = await fetch(`${API_BASE}/categories`, { method: 'GET', mode: 'cors' });
+                return res.ok;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function loadLiveState() {
+            try {
+                // Fetch Categories
+                const catRes = await fetch(`${API_BASE}/categories`);
+                categories = await catRes.json();
+
+                // Fetch Books
+                const bookRes = await fetch(`${API_BASE}/books`);
+                books = await bookRes.json();
+
+                // Get User john_doe by logging in
+                const authRes = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: 'john_doe', password: 'password123' })
+                });
+                if (authRes.ok) {
+                    currentUser = await authRes.json();
+                }
+
+                // Get User Cart
+                await syncLiveCart();
+
+                // Get User Orders
+                await syncLiveOrders();
+
+                renderAll();
+            } catch (e) {
+                console.error("Error syncing live state:", e);
+                showToast("Failed loading live state", "error");
+            }
+        }
+
+        async function syncLiveCart() {
+            const cartRes = await fetch(`${API_BASE}/cart?userId=${currentUser.id}`);
+            if (cartRes.ok) {
+                cart = await cartRes.json();
+            }
+        }
+
+        async function syncLiveOrders() {
+            const orderRes = await fetch(`${API_BASE}/orders?userId=${currentUser.id}`);
+            if (orderRes.ok) {
+                orderHistory = await orderRes.json();
+            }
+        }
+
+        // Toggle User Login simulation
+        async function switchUser() {
+            if (currentMode === 'demo') {
+                const nextUserIdx = currentUser.id === 1 ? 1 : 0;
+                currentUser = { ...MOCK_USERS[nextUserIdx] };
+                cart = { items: [], totalPrice: 0.0 };
+                orderHistory = [];
+                showToast(`Switched user to: ${currentUser.username}`, "success");
+                renderAll();
+            } else {
+                // Live toggle
+                const targetUsername = currentUser.username === 'john_doe' ? 'jane_smith' : 'john_doe';
+                const targetPassword = targetUsername === 'john_doe' ? 'password123' : 'admin456';
+                try {
+                    const authRes = await fetch(`${API_BASE}/auth/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username: targetUsername, password: targetPassword })
+                    });
+                    if (authRes.ok) {
+                        currentUser = await authRes.json();
+                        await syncLiveCart();
+                        await syncLiveOrders();
+                        showToast(`Switched Live User to: ${currentUser.username}`, "success");
+                        renderAll();
+                    }
+                } catch (e) {
+                    showToast("Failed to switch live user", "error");
+                }
+            }
+        }
+
+        // Global Rendering
+        function renderAll() {
+            document.getElementById('user-display-name').innerText = currentUser.username;
+            document.getElementById('user-gift-points').innerText = currentUser.giftPoints;
+            document.getElementById('user-gift-cash').innerText = (currentUser.giftPoints * 0.01).toFixed(2);
+
+            renderCategories();
+            renderAuthors();
+            renderBooks();
+            renderCart();
+            renderOrderHistory();
+            renderRecommendations();
+        }
+
+        // Render Categories
+        function renderCategories() {
+            const container = document.getElementById('categories-list-container');
+            container.innerHTML = '';
+
+            // 'All' Filter Category button
+            const allBtn = document.createElement('button');
+            allBtn.onclick = () => filterByCategory(null);
+            allBtn.className = `w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors flex justify-between items-center ${selectedCategoryId === null ? 'bg-indigo-50 text-indigo-700 font-bold border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50'}`;
+            allBtn.innerHTML = `<span>All Categories</span> <span class="bg-gray-100 text-gray-500 text-xs px-1.5 py-0.5 rounded-full">${books.length}</span>`;
+            container.appendChild(allBtn);
+
+            categories.forEach(cat => {
+                const count = books.filter(b => b.categoryId === cat.id || (b.category && b.category.id === cat.id)).length;
+                const btn = document.createElement('button');
+                btn.onclick = () => filterByCategory(cat.id);
+                btn.className = `w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors flex justify-between items-center ${selectedCategoryId === cat.id ? 'bg-indigo-50 text-indigo-700 font-bold border-l-4 border-indigo-600' : 'text-gray-600 hover:bg-gray-50'}`;
+                btn.innerHTML = `<span>${cat.name}</span> <span class="bg-gray-100 text-gray-500 text-xs px-1.5 py-0.5 rounded-full">${count}</span>`;
+                container.appendChild(btn);
+            });
+        }
+
+        // Populate Author Select Option Filter
+        function renderAuthors() {
+            const select = document.getElementById('author-select-filter');
+            // Keep the first default option
+            select.innerHTML = '<option value="">All Authors</option>';
+
+            const authors = [...new Set(books.map(b => b.author))];
+            authors.forEach(auth => {
+                const opt = document.createElement('option');
+                opt.value = auth;
+                opt.innerText = auth;
+                select.appendChild(opt);
+            });
+        }
+
+        // Filter Handlers
+        function filterByCategory(catId) {
+            selectedCategoryId = catId;
+            renderCategories();
+            renderBooks();
+        }
+
+        function filterByAuthor() {
+            renderBooks();
+        }
+
+        function handleSearch(event) {
+            const value = event.target.value.toLowerCase().trim();
+            const banner = document.getElementById('search-banner');
+            const display = document.getElementById('search-term-display');
+
+            if (value.length > 0) {
+                banner.classList.remove('hidden');
+                display.innerText = `"${event.target.value}"`;
+            } else {
+                banner.classList.add('hidden');
+            }
+            renderBooks();
+        }
+
+        function resetFilters() {
+            selectedCategoryId = null;
+            document.getElementById('search-input').value = '';
+            document.getElementById('author-select-filter').value = '';
+            document.getElementById('search-banner').classList.add('hidden');
+            renderAll();
+        }
+
+        // Render Books Grid
+        function renderBooks() {
+            const grid = document.getElementById('books-grid');
+            grid.innerHTML = '';
+
+            const searchVal = document.getElementById('search-input').value.toLowerCase().trim();
+            const authorVal = document.getElementById('author-select-filter').value;
+
+            // Apply Filters
+            let filtered = books.filter(b => {
+                // Category match
+                if (selectedCategoryId !== null) {
+                    const cId = b.categoryId || (b.category && b.category.id);
+                    if (cId !== selectedCategoryId) return false;
+                }
+                // Author match
+                if (authorVal && b.author !== authorVal) return false;
+
+                // Search string match
+                if (searchVal) {
+                    return b.title.toLowerCase().includes(searchVal) || 
+                           b.author.toLowerCase().includes(searchVal) || 
+                           (b.publisher && b.publisher.toLowerCase().includes(searchVal));
+                }
+
+                return true;
+            });
+
+            document.getElementById('catalog-count-badge').innerText = filtered.length;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12 text-gray-400 bg-white border border-gray-200 rounded-xl shadow-sm">
+                        <i class="fa-solid fa-face-frown text-4xl mb-3 text-gray-300"></i>
+                        <p class="text-sm font-semibold">No books matching your criteria are found</p>
+                        <button onclick="resetFilters()" class="mt-3 px-4 py-2 bg-indigo-600 text-white text-xs rounded-lg font-bold hover:bg-indigo-700">Show All Books</button>
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(book => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between group";
+                
+                const cName = book.categoryName || (book.category && book.category.name) || 'General';
+                const isOutOfStock = book.stockQuantity <= 0;
+
+                card.innerHTML = `
+                    <div>
+                        <!-- Image Container -->
+                        <div class="h-48 bg-indigo-50 border-b border-gray-100 overflow-hidden relative cursor-pointer" onclick="openBookDetails(${book.id})">
+                            <img src="${book.coverImageUrl || 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&w=400&q=80'}" 
+                                 alt="${book.title}" class="w-full h-full object-cover group-hover:scale-105 transition-all duration-300">
+                            <span class="absolute top-2.5 left-2.5 bg-gray-900/80 backdrop-blur-sm text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                                ${cName}
+                            </span>
+                            ${isOutOfStock ? `
+                                <div class="absolute inset-0 bg-gray-900/60 flex items-center justify-center">
+                                    <span class="bg-red-600 text-white font-bold text-xs px-3 py-1 rounded-full uppercase shadow">Out of Stock</span>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <!-- Card Content -->
+                        <div class="p-4 space-y-1.5 text-left">
+                            <h4 class="font-bold text-gray-900 text-sm leading-tight hover:text-indigo-600 cursor-pointer truncate" onclick="openBookDetails(${book.id})" title="${book.title}">
+                                ${book.title}
+                            </h4>
+                            <p class="text-xs text-indigo-600 font-medium truncate">${book.author}</p>
+                            <p class="text-[11px] text-gray-400">Delivery: <strong class="text-emerald-600">${book.tentativeDeliveryDays} days</strong></p>
+                        </div>
+                    </div>
+
+                    <!-- Buy / Price Footer -->
+                    <div class="p-4 border-t border-gray-50 flex items-center justify-between">
+                        <strong class="text-base font-extrabold text-indigo-900">$${book.price.toFixed(2)}</strong>
+                        <button onclick="addBookToCart(${book.id})" ${isOutOfStock ? 'disabled' : ''}
+                                class="px-3.5 py-1.5 bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white rounded-lg text-xs font-bold transition-all disabled:opacity-30 disabled:bg-gray-100 disabled:text-gray-400 flex items-center space-x-1">
+                            <i class="fa-solid fa-cart-plus"></i>
+                            <span>Add</span>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Open Detail Modal
+        async function openBookDetails(bookId) {
+            if (currentMode === 'demo') {
+                selectedBook = books.find(b => b.id === bookId);
+                if (!selectedBook) return;
+                modalQty = 1;
+                document.getElementById('modal-qty-value').innerText = modalQty;
+
+                document.getElementById('modal-book-cover').src = selectedBook.coverImageUrl;
+                document.getElementById('modal-book-title').innerText = selectedBook.title;
+                document.getElementById('modal-book-author').innerText = selectedBook.author;
+                document.getElementById('modal-book-publisher').innerText = selectedBook.publisher || 'Independent';
+                document.getElementById('modal-book-price').innerText = `$${selectedBook.price.toFixed(2)}`;
+                
+                const cName = selectedBook.categoryName || (selectedBook.category && selectedBook.category.name) || 'General';
+                document.getElementById('modal-book-badge').innerText = cName;
+
+                const badgeStock = document.getElementById('modal-book-stock-badge');
+                if (selectedBook.stockQuantity > 0) {
+                    badgeStock.className = "inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/10";
+                    badgeStock.innerText = `In Stock (${selectedBook.stockQuantity})`;
+                } else {
+                    badgeStock.className = "inline-flex items-center rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/10";
+                    badgeStock.innerText = "Out of Stock";
+                }
+
+                // Compute delivery
+                const deliveryDateStr = new Date(Date.now() + (selectedBook.tentativeDeliveryDays * 24 * 60 * 60 * 1000)).toLocaleDateString('en-US', {
+                    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+                });
+                document.getElementById('modal-book-delivery').innerText = deliveryDateStr;
+
+                // Load related
+                const cId = selectedBook.categoryId || (selectedBook.category && selectedBook.category.id);
+                const related = books.filter(b => (b.categoryId === cId || (b.category && b.category.id === cId)) && b.id !== selectedBook.id).slice(0, 3);
+                renderModalRelatedBooks(related);
+
+                toggleBookModal(true);
+            } else {
+                // Live Details
+                try {
+                    const res = await fetch(`${API_BASE}/books/${bookId}`);
+                    if (res.ok) {
+                        const detailDto = await res.json();
+                        selectedBook = detailDto.book;
+                        modalQty = 1;
+                        document.getElementById('modal-qty-value').innerText = modalQty;
+
+                        document.getElementById('modal-book-cover').src = selectedBook.coverImageUrl;
+                        document.getElementById('modal-book-title').innerText = selectedBook.title;
+                        document.getElementById('modal-book-author').innerText = selectedBook.author;
+                        document.getElementById('modal-book-publisher').innerText = selectedBook.publisher || 'Independent';
+                        document.getElementById('modal-book-price').innerText = `$${selectedBook.price.toFixed(2)}`;
+                        
+                        const cName = selectedBook.categoryName || (selectedBook.category && selectedBook.category.name) || 'General';
+                        document.getElementById('modal-book-badge').innerText = cName;
+
+                        const badgeStock = document.getElementById('modal-book-stock-badge');
+                        if (selectedBook.stockQuantity > 0) {
+                            badgeStock.className = "inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/10";
+                            badgeStock.innerText = `In Stock (${selectedBook.stockQuantity})`;
+                        } else {
+                            badgeStock.className = "inline-flex items-center rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/10";
+                            badgeStock.innerText = "Out of Stock";
+                        }
+
+                        // Delivery
+                        const dDate = new Date(detailDto.tentativeDeliveryDate);
+                        document.getElementById('modal-book-delivery').innerText = dDate.toLocaleDateString('en-US', {
+                            weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+                        });
+
+                        // Related
+                        renderModalRelatedBooks(detailDto.relatedBooks);
+                        toggleBookModal(true);
+                    }
+                } catch (e) {
+                    showToast("Failed to fetch live book details", "error");
+                }
+            }
+        }
+
+        function renderModalRelatedBooks(related) {
+            const container = document.getElementById('modal-related-books-grid');
+            container.innerHTML = '';
+
+            if (related.length === 0) {
+                container.innerHTML = '<p class="col-span-full text-xs text-gray-400 italic">No other related books in this genre</p>';
+                return;
+            }
+
+            related.forEach(book => {
+                const item = document.createElement('div');
+                item.className = "bg-gray-50 border border-gray-150 rounded-lg p-2.5 flex items-center space-x-3 hover:bg-indigo-50 hover:border-indigo-200 transition-all cursor-pointer";
+                item.onclick = () => {
+                    toggleBookModal(false);
+                    setTimeout(() => openBookDetails(book.id), 200);
+                };
+                item.innerHTML = `
+                    <img src="${book.coverImageUrl}" alt="${book.title}" class="w-10 h-14 object-cover rounded shadow-sm flex-shrink-0">
+                    <div class="text-left overflow-hidden">
+                        <p class="font-bold text-xs text-gray-800 truncate" title="${book.title}">${book.title}</p>
+                        <p class="text-[10px] text-gray-500 truncate">${book.author}</p>
+                        <p class="text-xs font-bold text-indigo-700 mt-1">$${book.price.toFixed(2)}</p>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function adjustModalQty(val) {
+            const newQty = modalQty + val;
+            if (newQty >= 1 && newQty <= selectedBook.stockQuantity) {
+                modalQty = newQty;
+                document.getElementById('modal-qty-value').innerText = modalQty;
+            } else if (newQty > selectedBook.stockQuantity) {
+                showToast("Maximum available stock exceeded", "error");
+            }
+        }
+
+        async function addModalBookToCart() {
+            await addBookToCart(selectedBook.id, modalQty);
+            toggleBookModal(false);
+        }
+
+        function toggleBookModal(show) {
+            const modal = document.getElementById('book-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        // Cart Actions
+        async function addBookToCart(bookId, qty = 1) {
+            const book = books.find(b => b.id === bookId);
+            if (!book) return;
+
+            if (currentMode === 'demo') {
+                // Demo Cart logic
+                const existing = cart.items.find(item => item.book.id === bookId);
+                if (existing) {
+                    const newQty = existing.quantity + qty;
+                    if (book.stockQuantity < newQty) {
+                        showToast(`Sufficient stock not available! Only ${book.stockQuantity} in stock.`, "error");
+                        return;
+                    }
+                    existing.quantity = newQty;
+                } else {
+                    if (book.stockQuantity < qty) {
+                        showToast(`Sufficient stock not available! Only ${book.stockQuantity} in stock.`, "error");
+                        return;
+                    }
+                    cart.items.push({ id: Date.now(), book: book, quantity: qty });
+                }
+                recalculateCartTotal();
+                renderCart();
+                showToast(`"${book.title}" added to shopping basket`, "success");
+            } else {
+                // Live Add To Cart
+                try {
+                    const res = await fetch(`${API_BASE}/cart/items`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            userId: currentUser.id,
+                            bookId: bookId,
+                            quantity: qty
+                        })
+                    });
+                    if (res.ok) {
+                        cart = await res.json();
+                        renderCart();
+                        showToast(`"${book.title}" added to shopping basket`, "success");
+                    } else {
+                        const err = await res.json();
+                        showToast(err.error || "Failed to add book", "error");
+                    }
+                } catch (e) {
+                    showToast("Server communication error", "error");
+                }
+            }
+        }
+
+        async function updateCartItemQty(cartItemId, qty) {
+            if (qty < 1) return;
+
+            if (currentMode === 'demo') {
+                const item = cart.items.find(i => i.id === cartItemId);
+                if (item) {
+                    if (item.book.stockQuantity < qty) {
+                        showToast("Cannot increment. Insufficient stock.", "error");
+                        return;
+                    }
+                    item.quantity = qty;
+                    recalculateCartTotal();
+                    renderCart();
+                }
+            } else {
+                // Live update quantity
+                try {
+                    const res = await fetch(`${API_BASE}/cart/items/${cartItemId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ quantity: qty })
+                    });
+                    if (res.ok) {
+                        cart = await res.json();
+                        renderCart();
+                    } else {
+                        const err = await res.json();
+                        showToast(err.error || "Failed to update", "error");
+                    }
+                } catch (e) {
+                    showToast("Communication error", "error");
+                }
+            }
+        }
+
+        async function removeCartItem(cartItemId) {
+            if (currentMode === 'demo') {
+                cart.items = cart.items.filter(item => item.id !== cartItemId);
+                recalculateCartTotal();
+                renderCart();
+                showToast("Item removed from basket", "info");
+            } else {
+                try {
+                    const res = await fetch(`${API_BASE}/cart/items/${cartItemId}`, {
+                        method: 'DELETE'
+                    });
+                    if (res.ok) {
+                        cart = await res.json();
+                        renderCart();
+                        showToast("Item removed from basket", "info");
+                    }
+                } catch (e) {
+                    showToast("Error deleting cart item", "error");
+                }
+            }
+        }
+
+        function recalculateCartTotal() {
+            if (currentMode === 'demo') {
+                // Sum cart items
+                const subtotal = cart.items.reduce((sum, item) => sum + (item.book.price * item.quantity), 0.0);
+                cart.totalPrice = Math.round(subtotal * 100.0) / 100.0;
+            }
+
+            // Update DOM pricing
+            const subtotal = cart.totalPrice;
+            document.getElementById('cart-subtotal-value').innerText = subtotal.toFixed(2);
+
+            const chkRedeem = document.getElementById('redeem-points-checkbox');
+            let pointsToRedeem = 0;
+            let discount = 0.0;
+
+            if (chkRedeem.checked && currentUser.giftPoints > 0) {
+                // 100 pts = $1.00
+                const pointsNeededForFree = Math.ceil(subtotal * 100);
+                pointsToRedeem = Math.min(currentUser.giftPoints, pointsNeededForFree);
+                discount = Math.round((pointsToRedeem * 0.01) * 100) / 100;
+                if (discount > subtotal) discount = subtotal;
+            }
+
+            const finalTotal = Math.max(0.0, subtotal - discount);
+            document.getElementById('cart-redeemable-points').innerText = pointsToRedeem;
+            document.getElementById('cart-points-discount').innerText = discount.toFixed(2);
+            document.getElementById('cart-final-total-value').innerText = finalTotal.toFixed(2);
+
+            // Points earned: 10 points per $10 spent of finalTotal
+            const earnedPoints = Math.floor(finalTotal / 10.0) * 10;
+            document.getElementById('cart-earned-points-display').innerText = earnedPoints;
+        }
+
+        // Render Slide-Over Cart contents
+        function renderCart() {
+            const list = document.getElementById('cart-drawer-items-list');
+            const emptyMsg = document.getElementById('empty-cart-message');
+            const footer = document.getElementById('cart-drawer-footer');
+            const countBadge = document.getElementById('cart-count-badge');
+
+            const itemsCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+            countBadge.innerText = itemsCount;
+
+            list.innerHTML = '';
+
+            if (cart.items.length === 0) {
+                emptyMsg.classList.remove('hidden');
+                footer.classList.add('hidden');
+                return;
+            }
+
+            emptyMsg.classList.add('hidden');
+            footer.classList.remove('hidden');
+
+            cart.items.forEach(item => {
+                const element = document.createElement('div');
+                element.className = "flex py-5 border-b border-gray-100 last:border-0";
+                element.innerHTML = `
+                    <div class="h-20 w-14 flex-shrink-0 overflow-hidden rounded-md border border-gray-200 bg-gray-50 shadow-inner">
+                        <img src="${item.book.coverImageUrl}" alt="${item.book.title}" class="h-full w-full object-cover">
+                    </div>
+                    <div class="ml-4 flex flex-1 flex-col justify-between text-left">
+                        <div>
+                            <div class="flex justify-between text-sm font-semibold text-gray-900 gap-2">
+                                <h4 class="truncate max-w-[180px]">${item.book.title}</h4>
+                                <p class="text-indigo-900">$${(item.book.price * item.quantity).toFixed(2)}</p>
+                            </div>
+                            <p class="mt-1 text-xs text-indigo-600">${item.book.author}</p>
+                        </div>
+                        <div class="flex items-center justify-between text-xs pt-1">
+                            <div class="flex items-center border border-gray-200 rounded-md overflow-hidden bg-white">
+                                <button onclick="updateCartItemQty(${item.id}, ${item.quantity - 1})" class="px-2 py-0.5 hover:bg-gray-100 text-gray-500 font-bold">-</button>
+                                <span class="px-2.5 py-0.5 font-bold text-gray-800 bg-gray-50 select-none">${item.quantity}</span>
+                                <button onclick="updateCartItemQty(${item.id}, ${item.quantity + 1})" class="px-2 py-0.5 hover:bg-gray-100 text-gray-500 font-bold">+</button>
+                            </div>
+                            <button onclick="removeCartItem(${item.id})" class="font-bold text-indigo-600 hover:text-indigo-800 flex items-center">
+                                <i class="fa-regular fa-trash-can mr-1"></i> Remove
+                            </button>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(element);
+            });
+
+            // Set cart points display
+            recalculateCartTotal();
+        }
+
+        function toggleCart(show) {
+            const drawer = document.getElementById('cart-drawer');
+            if (show) {
+                drawer.classList.remove('hidden');
+                // Automatically populate address
+                document.getElementById('checkout-address').value = "123 Main St, New York, NY 10001";
+            } else {
+                drawer.classList.add('hidden');
+            }
+        }
+
+        // Checkout / Order placement
+        async function checkoutOrder() {
+            const address = document.getElementById('checkout-address').value.trim();
+            const payMethods = document.getElementsByName('payment-method');
+            let paymentMethod = 'CREDIT_CARD';
+            for (const radio of payMethods) {
+                if (radio.checked) paymentMethod = radio.value;
+            }
+
+            if (!address) {
+                showToast("Please supply a shipping address", "error");
+                return;
+            }
+
+            const redeemGiftPoints = document.getElementById('redeem-points-checkbox').checked;
+
+            if (currentMode === 'demo') {
+                // Simulate Checkout
+                const subtotal = cart.totalPrice;
+                let pointsRedeemed = 0;
+                let discount = 0.0;
+
+                if (redeemGiftPoints) {
+                    const pointsNeeded = Math.ceil(subtotal * 100);
+                    pointsRedeemed = Math.min(currentUser.giftPoints, pointsNeeded);
+                    discount = Math.round((pointsRedeemed * 0.01) * 100) / 100;
+                    if (discount > subtotal) discount = subtotal;
+                    currentUser.giftPoints -= pointsRedeemed;
+                }
+
+                const totalAmount = Math.round((subtotal - discount) * 100) / 100;
+
+                // Max delivery days
+                const maxDays = cart.items.reduce((max, item) => Math.max(max, item.book.tentativeDeliveryDays), 3);
+                const tentativeDeliveryDate = new Date(Date.now() + (maxDays * 24 * 60 * 60 * 1000));
+
+                const order = {
+                    id: orderHistory.length + 101,
+                    userId: currentUser.id,
+                    orderDate: new Date(),
+                    status: 'PLACED',
+                    shippingAddress: address,
+                    totalAmount: totalAmount,
+                    giftPointsRedeemed: pointsRedeemed,
+                    discountAmount: discount,
+                    paymentMethod: paymentMethod,
+                    tentativeDeliveryDate: tentativeDeliveryDate,
+                    items: cart.items.map(ci => {
+                        // deduct book stock
+                        const book = books.find(b => b.id === ci.book.id);
+                        if (book) book.stockQuantity -= ci.quantity;
+
+                        return {
+                            id: ci.id,
+                            book: ci.book,
+                            quantity: ci.quantity,
+                            price: ci.book.price
+                        };
+                    })
+                };
+
+                // Add earned points
+                const earnedPoints = Math.floor(totalAmount / 10.0) * 10;
+                currentUser.giftPoints += earnedPoints;
+
+                orderHistory.unshift(order);
+                cart.items = [];
+                cart.totalPrice = 0.0;
+
+                toggleCart(false);
+                renderAll();
+                showToast("Order placed successfully!", "success");
+            } else {
+                // Live checkout
+                try {
+                    const res = await fetch(`${API_BASE}/orders`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            userId: currentUser.id,
+                            shippingAddress: address,
+                            paymentMethod: paymentMethod,
+                            redeemGiftPoints: redeemGiftPoints
+                        })
+                    });
+                    if (res.ok) {
+                        const savedOrder = await res.json();
+                        // reload server states
+                        await syncLiveCart();
+                        await syncLiveOrders();
+                        // Get updated user (points)
+                        const userRes = await fetch(`${API_BASE}/auth/login`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ username: currentUser.username, password: currentUser.username === 'john_doe' ? 'password123' : 'admin456' })
+                        });
+                        if (userRes.ok) currentUser = await userRes.json();
+
+                        toggleCart(false);
+                        renderAll();
+                        showToast("Live Order Checked out successfully!", "success");
+                    } else {
+                        const err = await res.json();
+                        showToast(err.error || "Checkout failed", "error");
+                    }
+                } catch (e) {
+                    showToast("Checkout server communication error", "error");
+                }
+            }
+        }
+
+        // Cancel order within 48h
+        async function cancelOrder(orderId) {
+            if (currentMode === 'demo') {
+                const order = orderHistory.find(o => o.id === orderId);
+                if (!order) return;
+
+                // Refund points
+                currentUser.giftPoints += order.giftPointsRedeemed;
+                // Subtract earned points
+                const earnedPoints = Math.floor(order.totalAmount / 10.0) * 10;
+                currentUser.giftPoints = Math.max(0, currentUser.giftPoints - earnedPoints);
+
+                // Restore stock
+                order.items.forEach(item => {
+                    const b = books.find(book => book.id === item.book.id);
+                    if (b) b.stockQuantity += item.quantity;
+                });
+
+                order.status = 'CANCELLED';
+                renderAll();
+                showToast("Order cancelled! Stock and points refunded.", "info");
+            } else {
+                try {
+                    const res = await fetch(`${API_BASE}/orders/${orderId}/cancel`, { method: 'POST' });
+                    if (res.ok) {
+                        await loadLiveState();
+                        showToast("Live Order cancelled successfully!", "info");
+                    } else {
+                        const err = await res.json();
+                        showToast(err.error || "Cancellation failed", "error");
+                    }
+                } catch (e) {
+                    showToast("Server error during cancellation", "error");
+                }
+            }
+        }
+
+        // Buy Again (reloads cart)
+        async function buyAgain(orderId) {
+            if (currentMode === 'demo') {
+                const order = orderHistory.find(o => o.id === orderId);
+                if (!order) return;
+
+                let successCount = 0;
+                for (const item of order.items) {
+                    // Check stock
+                    const book = books.find(b => b.id === item.book.id);
+                    if (book && book.stockQuantity >= item.quantity) {
+                        const existing = cart.items.find(ci => ci.book.id === book.id);
+                        if (existing) {
+                            existing.quantity = Math.min(book.stockQuantity, existing.quantity + item.quantity);
+                        } else {
+                            cart.items.push({ id: Date.now() + Math.random(), book: book, quantity: item.quantity });
+                        }
+                        successCount++;
+                    }
+                }
+
+                recalculateCartTotal();
+                renderCart();
+                toggleCart(true);
+
+                if (successCount === order.items.length) {
+                    showToast("All items loaded back into cart!", "success");
+                } else {
+                    showToast("Some items could not be loaded due to stock limits", "warning");
+                }
+            } else {
+                try {
+                    const res = await fetch(`${API_BASE}/orders/${orderId}/buy-again`, { method: 'POST' });
+                    if (res.ok) {
+                        cart = await res.json();
+                        renderCart();
+                        toggleCart(true);
+                        showToast("Order items loaded into live cart!", "success");
+                    }
+                } catch (e) {
+                    showToast("Failed to run live Buy Again", "error");
+                }
+            }
+        }
+
+        // Render Order History
+        function renderOrderHistory() {
+            const list = document.getElementById('order-history-list');
+            list.innerHTML = '';
+
+            if (orderHistory.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-10 text-gray-400 text-xs">
+                        <i class="fa-solid fa-receipt text-3xl mb-3 text-gray-200 block"></i>
+                        No past order receipts found
+                    </div>
+                `;
+                return;
+            }
+
+            orderHistory.forEach(order => {
+                const isCancelled = order.status === 'CANCELLED';
+                const dateStr = new Date(order.orderDate).toLocaleDateString('en-US', {
+                    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+                const estArrival = new Date(order.tentativeDeliveryDate).toLocaleDateString('en-US', {
+                    month: 'short', day: 'numeric', year: 'numeric'
+                });
+
+                // Check if cancellation is allowed (within 48h)
+                const hrsElapsed = (Date.now() - new Date(order.orderDate).getTime()) / (1000 * 60 * 60);
+                const canCancel = !isCancelled && hrsElapsed <= 48;
+
+                const element = document.createElement('div');
+                element.className = `p-6 ${isCancelled ? 'bg-gray-50/50' : ''}`;
+                element.innerHTML = `
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+                        <div class="text-left text-xs space-y-0.5">
+                            <p class="font-bold text-gray-900 text-sm">Order ID: #${order.id}</p>
+                            <p class="text-gray-500">Purchased: ${dateStr}</p>
+                            <p class="text-gray-500">Shipping To: <span class="font-medium text-gray-700">${order.shippingAddress}</span></p>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            ${isCancelled ? `
+                                <span class="inline-flex items-center rounded-md bg-red-50 px-2 py-1 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/10">
+                                    Cancelled & Refunded
+                                </span>
+                            ` : `
+                                <span class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/10 animate-pulse">
+                                    Status: ${order.status}
+                                </span>
+                            `}
+                            <strong class="text-lg font-extrabold text-indigo-900">$${order.totalAmount.toFixed(2)}</strong>
+                        </div>
+                    </div>
+
+                    <!-- Items ordered row -->
+                    <div class="flex flex-wrap gap-4 py-3 border-t border-b border-gray-100/70 my-3">
+                        ${order.items.map(item => `
+                            <div class="flex items-center bg-gray-50 border border-gray-200 rounded-lg p-2 text-xs">
+                                <img src="${item.book.coverImageUrl}" alt="${item.book.title}" class="w-7 h-10 object-cover rounded shadow-sm mr-2 flex-shrink-0">
+                                <div class="text-left">
+                                    <p class="font-bold text-gray-800 max-w-[140px] truncate" title="${item.book.title}">${item.book.title}</p>
+                                    <p class="text-gray-500">Qty: ${item.quantity} × $${item.price.toFixed(2)}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Actions & footer -->
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs text-gray-500 gap-3">
+                        <div>
+                            ${isCancelled ? `
+                                <p class="text-red-500 font-semibold"><i class="fa-solid fa-ban mr-1"></i> Transaction cancelled and refunded</p>
+                            ` : `
+                                <p class="text-emerald-700 font-semibold flex items-center">
+                                    <i class="fa-solid fa-truck-fast mr-1.5 text-sm"></i> 
+                                    Estimated Shipping Arrival: ${estArrival}
+                                </p>
+                            `}
+                            ${order.giftPointsRedeemed > 0 ? `
+                                <p class="text-indigo-600 text-[10px] mt-0.5">
+                                    <i class="fa-solid fa-tag mr-1"></i> Saved $${order.discountAmount.toFixed(2)} by redeeming ${order.giftPointsRedeemed} gift points.
+                                </p>
+                            ` : ''}
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="buyAgain(${order.id})" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold shadow transition-all flex items-center space-x-1">
+                                <i class="fa-solid fa-basket-shopping text-[10px]"></i>
+                                <span>Buy It Again</span>
+                            </button>
+                            ${canCancel ? `
+                                <button onclick="cancelOrder(${order.id})" class="px-3.5 py-1.5 bg-white border border-red-200 text-red-600 hover:bg-red-50 rounded-lg font-bold transition-all flex items-center space-x-1">
+                                    <i class="fa-solid fa-ban text-[10px]"></i>
+                                    <span>Cancel Order</span>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+                list.appendChild(element);
+            });
+        }
+
+        // Render Smart Recommendations
+        async function renderRecommendations() {
+            const grid = document.getElementById('recs-grid');
+            grid.innerHTML = '';
+
+            let recBooks = [];
+
+            if (currentMode === 'demo') {
+                // Calculate based on history
+                if (orderHistory.length === 0) {
+                    // Fallback to highest stock
+                    recBooks = books.filter(b => b.stockQuantity > 0).sort((a,b) => b.stockQuantity - a.stockQuantity).slice(0, 4);
+                } else {
+                    // Collect purchased book IDs
+                    const boughtIds = new Set();
+                    const genres = new Set();
+                    orderHistory.forEach(o => {
+                        o.items.forEach(item => {
+                            boughtIds.add(item.book.id);
+                            genres.add(item.book.categoryId);
+                        });
+                    });
+
+                    // Suggest unpurchased books from same genres
+                    recBooks = books.filter(b => genres.has(b.categoryId) && !boughtIds.has(b.id) && b.stockQuantity > 0);
+                    
+                    // Fallback fills
+                    if (recBooks.length < 4) {
+                        const fills = books.filter(b => !boughtIds.has(b.id) && !recBooks.includes(b) && b.stockQuantity > 0).slice(0, 4 - recBooks.length);
+                        recBooks = recBooks.concat(fills);
+                    }
+                    recBooks = recBooks.slice(0, 4);
+                }
+            } else {
+                // Live Recommendations
+                try {
+                    const res = await fetch(`${API_BASE}/recommendations?userId=${currentUser.id}`);
+                    if (res.ok) {
+                        recBooks = await res.json();
+                    }
+                } catch (e) {
+                    console.error("Failed to load live recommendations", e);
+                }
+            }
+
+            if (recBooks.length === 0) {
+                grid.innerHTML = '<p class="col-span-full text-center text-xs text-indigo-300 italic py-4">No AI suggestions available yet</p>';
+                return;
+            }
+
+            recBooks.forEach(book => {
+                const card = document.createElement('div');
+                card.className = "bg-indigo-950/60 rounded-xl p-3 border border-indigo-500/20 flex flex-col justify-between h-44 hover:bg-indigo-900/60 transition-all cursor-pointer group";
+                card.onclick = () => openBookDetails(book.id);
+                card.innerHTML = `
+                    <div class="flex space-x-3 text-left">
+                        <img src="${book.coverImageUrl}" alt="${book.title}" class="w-12 h-18 object-cover rounded shadow-md group-hover:scale-105 transition-transform">
+                        <div class="overflow-hidden">
+                            <h5 class="font-bold text-xs text-white group-hover:text-yellow-300 transition-colors truncate" title="${book.title}">${book.title}</h5>
+                            <p class="text-[10px] text-indigo-300 truncate">${book.author}</p>
+                            <span class="inline-block mt-2 text-[8px] tracking-wide font-bold uppercase text-yellow-300 bg-yellow-400/10 px-1.5 py-0.5 rounded border border-yellow-300/10">
+                                Genre Suggestion
+                            </span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between border-t border-indigo-500/10 pt-2.5 mt-2">
+                        <strong class="text-sm font-extrabold text-white">$${book.price.toFixed(2)}</strong>
+                        <span class="text-[10px] font-bold text-yellow-300 hover:underline flex items-center">
+                            View Details <i class="fa-solid fa-chevron-right ml-1 text-[8px]"></i>
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Notification System
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const iconBg = document.getElementById('toast-icon-bg');
+            const icon = document.getElementById('toast-icon');
+
+            toastMsg.innerText = message;
+
+            if (type === 'success') {
+                iconBg.className = "bg-emerald-500 text-white p-1 rounded-lg";
+                icon.className = "fa-solid fa-check text-xs";
+            } else if (type === 'info') {
+                iconBg.className = "bg-sky-500 text-white p-1 rounded-lg";
+                icon.className = "fa-solid fa-info text-xs";
+            } else if (type === 'warning') {
+                iconBg.className = "bg-yellow-500 text-gray-900 p-1 rounded-lg";
+                icon.className = "fa-solid fa-triangle-exclamation text-xs";
+            } else if (type === 'error') {
+                iconBg.className = "bg-red-500 text-white p-1 rounded-lg";
+                icon.className = "fa-solid fa-circle-exclamation text-xs";
+            }
+
+            // Slide in
+            toast.className = "fixed bottom-5 right-5 z-50 transform translate-y-0 opacity-100 transition-all duration-300 pointer-events-auto bg-gray-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 border border-gray-800 text-sm";
+
+            // Slide out after 3.5s
+            setTimeout(() => {
+                toast.className = "fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none bg-gray-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 border border-gray-800 text-sm";
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
