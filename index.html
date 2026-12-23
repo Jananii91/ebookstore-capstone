@@ -28,7 +28,7 @@
                     Demo Mode (Instant)
                 </button>
                 <button id="btn-live-mode" onclick="setMode('live')" class="px-3 py-1 rounded-full text-xs font-medium text-indigo-300 transition-all hover:text-white">
-                    Live Spring Boot (8080)
+                    Live Spring Boot API
                 </button>
             </div>
             <span id="api-status-badge" class="inline-flex items-center rounded-full bg-yellow-400/20 px-2 py-0.5 text-xs font-medium text-yellow-300 ring-1 ring-inset ring-yellow-400/20">
@@ -417,7 +417,8 @@
         let modalQty = 1;
 
         // Base URL for local Spring Boot Backend
-        const API_BASE = "http://localhost:8080/api";
+        const SERVED_BY_APP = location.protocol.startsWith("http");
+        const API_BASE = SERVED_BY_APP ? "/api" : "http://localhost:8080/api";
 
         // MOCK DATA (Active in Demo Mode)
         const MOCK_CATEGORIES = [
@@ -453,7 +454,7 @@
             initializeDemoData();
             checkLiveBackendStatus();
             // Try to connect to live mode by default or fallback to demo
-            setMode('demo');
+            setMode(SERVED_BY_APP ? 'live' : 'demo');
         });
 
         function initializeDemoData() {
