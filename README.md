@@ -113,7 +113,7 @@ The full contract is documented in [**`openapi.yaml`**](openapi.yaml). Here is a
 
 ## ☁️ Live Deployment & CI
 
-*   **Live URL:** `https://ebookstore-capstone.onrender.com` — try `https://ebookstore-capstone.onrender.com/api/categories`
+*   **Live storefront:** https://ebookstore-capstone.onrender.com (served by the Spring Boot app) — REST API example: https://ebookstore-capstone.onrender.com/api/books
 *   **Hosting:** Deployed on [Render](https://render.com) directly from this GitHub repository, built from the multi-stage [`Dockerfile`](Dockerfile). Every push to `main` triggers a redeploy.
 *   **Runtime configuration (environment variables):**
     ```
