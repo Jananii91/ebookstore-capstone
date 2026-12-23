@@ -1,0 +1,497 @@
+openapi: 3.0.3
+info:
+  title: E-Bookstore Capstone API
+  description: OpenAPI 3.0 specification for the E-Bookstore backend application.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+paths:
+  /api/auth/login:
+    post:
+      summary: User authentication
+      description: Log in a user with username and password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+                - password
+              properties:
+                username:
+                  type: string
+                  example: john_doe
+                password:
+                  type: string
+                  example: password123
+      responses:
+        '200':
+          description: Successfully authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Invalid credentials
+        '404':
+          description: User not found
+
+  /api/categories:
+    get:
+      summary: List all book categories
+      responses:
+        '200':
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+
+  /api/books:
+    get:
+      summary: Retrieve and filter books
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Filter books by category ID
+        - name: author
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter books by author / brand
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Search by title or description
+      responses:
+        '200':
+          description: List of books matching filters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+
+  /api/books/{id}:
+    get:
+      summary: Retrieve detailed book information
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Detailed book information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDetail'
+        '404':
+          description: Book not found
+
+  /api/books/{id}/related:
+    get:
+      summary: Get related books
+      description: Returns other books in the same category (up to 5) excluding the selected book.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of related books
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+        '404':
+          description: Book not found
+
+  /api/cart:
+    get:
+      summary: Get the active user's shopping cart
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: ID of the user whose cart is retrieved
+      responses:
+        '200':
+          description: User shopping cart details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+
+  /api/cart/items:
+    post:
+      summary: Add an item to the shopping cart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userId
+                - bookId
+                - quantity
+              properties:
+                userId:
+                  type: integer
+                  example: 1
+                bookId:
+                  type: integer
+                  example: 5
+                quantity:
+                  type: integer
+                  minimum: 1
+                  example: 1
+      responses:
+        '200':
+          description: Item added or updated in the cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '400':
+          description: Insufficient stock or invalid book ID
+
+  /api/cart/items/{id}:
+    put:
+      summary: Update quantity of an item in the cart
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Cart Item ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - quantity
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 1
+                  example: 2
+      responses:
+        '200':
+          description: Cart updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '400':
+          description: Insufficient stock
+        '404':
+          description: Cart item not found
+    delete:
+      summary: Remove an item from the cart
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Cart Item ID
+      responses:
+        '200':
+          description: Cart item removed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '404':
+          description: Cart item not found
+
+  /api/cart/clear:
+    post:
+      summary: Clear user shopping cart
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Cart cleared successfully
+
+  /api/orders:
+    get:
+      summary: Get order history for a user
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of user's past orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+    post:
+      summary: Place an order / checkout
+      description: Submits order, calculates totals, processes payment (card/points), deducts stock, and grants gift points.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userId
+                - shippingAddress
+                - paymentMethod
+                - redeemGiftPoints
+              properties:
+                userId:
+                  type: integer
+                  example: 1
+                shippingAddress:
+                  type: string
+                  example: "123 Main St, New York, NY 10001"
+                paymentMethod:
+                  type: string
+                  enum: [CREDIT_CARD, DEBIT_CARD]
+                  example: CREDIT_CARD
+                redeemGiftPoints:
+                  type: boolean
+                  example: true
+                  description: Whether to redeem the user's available gift points for a discount ($0.01 per point).
+      responses:
+        '201':
+          description: Order placed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Empty cart, insufficient stock, or payment failure
+
+  /api/orders/{id}/cancel:
+    post:
+      summary: Cancel an order
+      description: Allowed only within 48 hours of order date. Restores book stock and refunds gift points.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Order cancelled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Cancellation window expired (48+ hours elapsed) or order already cancelled
+        '404':
+          description: Order not found
+
+  /api/orders/{id}/buy-again:
+    post:
+      summary: Buy It Again
+      description: Adds all items from a past order back into the user's shopping cart.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: All items from order successfully added to the user's cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '404':
+          description: Order not found
+
+  /api/recommendations:
+    get:
+      summary: Recommends items based on User Order History
+      description: Recommends books in the same categories as the user's past purchases.
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of recommended books
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        giftPoints:
+          type: integer
+          description: Current balance of gift points. Each point is worth $0.01 in discount.
+        createdAt:
+          type: string
+          format: date-time
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+
+    Book:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        author:
+          type: string
+        publisher:
+          type: string
+        price:
+          type: number
+          format: double
+        stockQuantity:
+          type: integer
+        coverImageUrl:
+          type: string
+        categoryName:
+          type: string
+
+    BookDetail:
+      type: object
+      properties:
+        book:
+          $ref: '#/components/schemas/Book'
+        tentativeDeliveryDate:
+          type: string
+          format: date-time
+          description: The estimated delivery date if ordered today.
+        relatedBooks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Book'
+
+    CartItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        book:
+          $ref: '#/components/schemas/Book'
+        quantity:
+          type: integer
+
+    Cart:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        totalPrice:
+          type: number
+          format: double
+
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        book:
+          $ref: '#/components/schemas/Book'
+        quantity:
+          type: integer
+        price:
+          type: number
+          format: double
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        orderDate:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [PLACED, SHIPPED, CANCELLED, COMPLETED]
+        shippingAddress:
+          type: string
+        totalAmount:
+          type: number
+          format: double
+        giftPointsRedeemed:
+          type: integer
+        discountAmount:
+          type: number
+          format: double
+        paymentMethod:
+          type: string
+        tentativeDeliveryDate:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'

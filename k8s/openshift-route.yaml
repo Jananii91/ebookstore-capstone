@@ -1,0 +1,16 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: ebookstore-backend-route
+  labels:
+    app: ebookstore
+spec:
+  to:
+    kind: Service
+    name: ebookstore-backend-service
+    weight: 100
+  port:
+    targetPort: 8080
+  tls:
+    termination: edge # Configures SSL termination at OpenShift Router
+    insecureEdgeTerminationPolicy: Redirect # Auto-redirect HTTP to HTTPS
