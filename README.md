@@ -110,6 +110,25 @@ The full contract is documented in [**`openapi.yaml`**](openapi.yaml). Here is a
 
 ---
 
+## ☁️ Live Deployment & CI
+
+*   **Live URL:** `<paste your Render URL here>` — try `<paste your Render URL here>/api/categories`
+*   **Hosting:** Deployed on [Render](https://render.com) directly from this GitHub repository, built from the multi-stage [`Dockerfile`](Dockerfile). Every push to `main` triggers a redeploy.
+*   **Runtime configuration (environment variables):**
+    ```
+    PORT=8080
+    SPRING_DATASOURCE_URL=jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.h2.Driver
+    SPRING_DATASOURCE_USERNAME=sa
+    SPRING_DATASOURCE_PASSWORD=
+    SPRING_JPA_DATABASE_PLATFORM=org.hibernate.dialect.H2Dialect
+    ```
+    For a persistent production database, point `SPRING_DATASOURCE_URL` at PostgreSQL instead (see [`docker-compose.yml`](docker-compose.yml) and [`DEPLOYMENT.md`](DEPLOYMENT.md)).
+*   **CI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `mvn clean verify` (the JUnit/MockMvc suite on H2) and builds the Docker image on every push and pull request.
+*   **Other targets:** Docker Compose, Kubernetes and OpenShift manifests are in [`docker-compose.yml`](docker-compose.yml) and [`k8s/`](k8s/).
+
+---
+
 ## ⚙️ Setting Up & Running the Application
 
 ### Prerequisites
