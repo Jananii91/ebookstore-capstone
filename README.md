@@ -2,7 +2,7 @@
 
 Welcome to the **E-Bookstore FullStack Platform**. This application has been designed, architected, and fully implemented using **IBM BOB** as part of the AI Specialist - Cloud FullStack Capstone Project.
 
-The project features a robust, ready-to-run **Spring Boot REST API** coupled with an interactive, modern **Vibe-Coded Storefront Website (`index.html`)** that allows users to register/log in, browse categorized book catalogs, manage a shopping cart, redeem and earn loyalty gift points, estimate tentative delivery dates, checkout orders securely, cancel purchases within 48 hours, and receive smart, personalized recommendations based on past purchase history.
+The project features a robust, ready-to-run **Spring Boot REST API** coupled with an interactive, modern **Vibe-Coded Storefront Website (`index.html`)** that allows users to register/log in, browse categorized book catalogs, manage a shopping cart, redeem and earn loyalty gift points, estimate tentative delivery dates, checkout orders, cancel purchases within 48 hours, and receive smart, personalized recommendations based on past purchase history.
 
 ---
 
@@ -51,7 +51,7 @@ The database models are mapped via JPA as follows:
 2.  **`Category`**: Book genres (e.g., Fiction, Technology, Science, History, Self-Help).
 3.  **`Book`**: Book details (title, author representing the brand, publisher, price, stock, and estimated delivery days).
 4.  **`CartItem`**: Active products placed in the basket before checkout.
-5.  **`Order`**: Captures checkout timestamps, delivery addresses, applied gift point discounts, total final amounts, calculated tentative delivery dates, and order status (`PLACED`, `SHIPPED`, `CANCELLED`, `COMPLETED`).
+5.  **`Order`**: Captures checkout timestamps, delivery addresses, applied gift point discounts, total final amounts, calculated tentative delivery dates, and order status (`PLACED` on checkout, `CANCELLED` after a cancellation).
 6.  **`OrderItem`**: Line items for completed orders logging historical purchase price and quantities.
 7.  **`Payment`**: Transaction details mapped 1-to-1 with orders (`COMPLETED`, `REFUNDED`).
 
@@ -82,7 +82,8 @@ An endpoint (`POST /api/orders/{id}/buy-again`) allows users to recover past ord
 Provides personalized recommendations (`GET /api/recommendations`):
 *   Analyzes the user's order history and identifies their preferred genres.
 *   Recommends in-stock books from those preferred categories that the user has **never purchased before**.
-*   If no history exists, it falls back to recommending the highest-stocked trending books in the store.
+*   Returns at most 5 books. If there are fewer matches, it fills the list with other in-stock books the user has not purchased.
+*   If no history exists, it falls back to the 5 highest-stocked books in the store.
 
 ---
 
@@ -92,7 +93,7 @@ The full contract is documented in [**`openapi.yaml`**](openapi.yaml). Here is a
 
 | Category | HTTP Method | Path | Description | Query/Body Parameters |
 |---|---|---|---|---|
-| **Auth** | `POST` | `/api/auth/login` | Authenticate user & return session | `{"username", "password"}` |
+| **Auth** | `POST` | `/api/auth/login` | Authenticate user & return the user profile (demo auth, no tokens) | `{"username", "password"}` |
 | **Category** | `GET` | `/api/categories` | Retrieve all book genres | None |
 | **Books** | `GET` | `/api/books` | List, search, & filter books | `categoryId`, `author`, `search` |
 | | `GET` | `/api/books/{id}` | Detailed book info + delivery date | Path: `id` |
@@ -112,7 +113,7 @@ The full contract is documented in [**`openapi.yaml`**](openapi.yaml). Here is a
 
 ## ☁️ Live Deployment & CI
 
-*   **Live URL:** `<paste your Render URL here>` — try `<paste your Render URL here>/api/categories`
+*   **Live URL:** `https://ebookstore-capstone.onrender.com` — try `https://ebookstore-capstone.onrender.com/api/categories`
 *   **Hosting:** Deployed on [Render](https://render.com) directly from this GitHub repository, built from the multi-stage [`Dockerfile`](Dockerfile). Every push to `main` triggers a redeploy.
 *   **Runtime configuration (environment variables):**
     ```
@@ -122,7 +123,9 @@ The full contract is documented in [**`openapi.yaml`**](openapi.yaml). Here is a
     SPRING_DATASOURCE_USERNAME=sa
     SPRING_DATASOURCE_PASSWORD=
     SPRING_JPA_DATABASE_PLATFORM=org.hibernate.dialect.H2Dialect
+    SPRING_SQL_INIT_DATA_LOCATIONS=classpath:data-h2.sql
     ```
+    The live demo uses an in-memory H2 database, so data resets whenever the free instance restarts. The free instance also sleeps when idle, so the first request can take ~50 seconds. [`data-h2.sql`](src/main/resources/data-h2.sql) is an H2-compatible copy of the seed data, because `data.sql` uses PostgreSQL-only syntax (`ON CONFLICT`, `setval`).
     For a persistent production database, point `SPRING_DATASOURCE_URL` at PostgreSQL instead (see [`docker-compose.yml`](docker-compose.yml) and [`DEPLOYMENT.md`](DEPLOYMENT.md)).
 *   **CI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `mvn clean verify` (the JUnit/MockMvc suite on H2) and builds the Docker image on every push and pull request.
 *   **Other targets:** Docker Compose, Kubernetes and OpenShift manifests are in [`docker-compose.yml`](docker-compose.yml) and [`k8s/`](k8s/).
@@ -180,6 +183,8 @@ spring.datasource.username=sa
 spring.datasource.password=
 spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
 spring.jpa.hibernate.ddl-auto=update
+# data.sql uses PostgreSQL-only syntax, so use the H2-compatible seed file
+spring.sql.init.data-locations=classpath:data-h2.sql
 ```
 
 ---
